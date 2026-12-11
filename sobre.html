@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block titulo %}Sobre{% endblock %}
+{% block conteudo %}
+<div class="card tutorial">
+  <h1 style="margin-top:0">Sobre o projeto: um tutorial</h1>
+  <p>Esta página explica <strong>como este sistema foi construído</strong>, passo a passo, para você entender cada peça e conseguir modificá-lo. O sistema é um cadastro de pessoas feito com <strong>Flask</strong> (Python) e um banco de dados via <strong>SQLAlchemy</strong>.</p>
+
+  <div class="toc">
+    <strong>Neste tutorial</strong>
+    <ol>
+      <li><a href="#visao">Visão geral: o que acontece quando você abre uma página</a></li>
+      <li><a href="#pastas">Estrutura de pastas</a></li>
+      <li><a href="#banco">Conexão com o banco de dados</a></li>
+      <li><a href="#rotas">Rotas: o CRUD de pessoas</a></li>
+      <li><a href="#templates">Templates: do Python ao HTML</a></li>
+      <li><a href="#lote">Cadastro em lote e importação de CSV</a></li>
+      <li><a href="#galeria">Galeria com busca</a></li>
+      <li><a href="#login">Login e senha</a></li>
+      <li><a href="#producao">Colocando em produção</a></li>
+      <li><a href="#parte5">Parte 5: o que foi melhorado</a></li>
+      <li><a href="#proximos">Próximos passos</a></li>
+    </ol>
+  </div>
+
+  <h2 id="visao">1. Visão geral</h2>
+  <p>Toda vez que você clica em um link, o navegador faz uma <em>requisição</em> ao servidor. O fluxo é sempre o mesmo:</p>
+  <pre><code>Navegador  →  Rota (app.py)  →  Banco de dados
+                    ↓
+            Template (HTML)  →  Navegador</code></pre>
+  <p>A <strong>rota</strong> decide o que fazer, o <strong>banco</strong> guarda os dados e o <strong>template</strong> monta o HTML que você vê.</p>
+
+  <h2 id="pastas">2. Estrutura de pastas</h2>
+  <pre><code>flask_pessoas/
+├── app.py              # rotas, modelos e regras do sistema
+├── servidor.py         # servidor de produção
+├── gerar_imagens.py    # cria as imagens da galeria
+├── PARTE3.md / PARTE5.md  # roteiros para os alunos
+├── requirements.txt    # bibliotecas necessárias
+├── .env.example        # modelo de configuração
+├── templates/          # páginas HTML (Jinja2)
+└── static/             # estilo.css, app.js, logo e imagens da galeria</code></pre>
+  <div class="dica"><strong>Regra do Flask:</strong> o HTML precisa ficar em <code>templates/</code> e arquivos como imagens e CSS em <code>static/</code>.</div>
+
+  <h2 id="banco">3. Conexão com o banco de dados</h2>
+  <p>O endereço do banco fica em uma única configuração. Sem nenhuma configuração extra, usamos <strong>SQLite</strong> (um arquivo <code>pessoas.db</code>):</p>
+  <pre><code>app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
+    "DATABASE_URL", "sqlite:///pessoas.db"
+)
+db = SQLAlchemy(app)</code></pre>
+  <p>Para trocar de banco, basta mudar a variável <code>DATABASE_URL</code> (por exemplo, para PostgreSQL). <strong>O código não muda.</strong></p>
+  <p>Cada tabela é uma classe Python, chamada de <em>modelo</em>:</p>
+  <pre><code>class Pessoa(db.Model):
+    id       = db.Column(db.Integer, primary_key=True)
+    nome     = db.Column(db.String(120), nullable=False)
+    email    = db.Column(db.String(120), unique=True, nullable=False)
+    telefone = db.Column(db.String(20))
+    cidade   = db.Column(db.String(80))</code></pre>
+  <p>O comando <code>db.create_all()</code> cria a tabela automaticamente na primeira execução.</p>
+  <div class="tente"><strong>Tente você:</strong> adicione uma coluna <code>data_nascimento</code> ao modelo. Depois apague o <code>pessoas.db</code> e rode o sistema. O que aconteceu? (Dica: <code>create_all</code> não altera tabelas que já existem.)</div>
+
+  <h2 id="rotas">4. Rotas: o CRUD de pessoas</h2>
+  <p><strong>CRUD</strong> significa <em>Create, Read, Update, Delete</em>: criar, ler, atualizar e excluir. Cada operação é uma rota:</p>
+  <table>
+    <thead><tr><th>Ação</th><th>Endereço</th><th>Função em app.py</th></tr></thead>
+    <tbody>
+      <tr><td>Listar / buscar</td><td><a href="{{ url_for('listar') }}">/pessoas</a></td><td><code>listar()</code></td></tr>
+      <tr><td>Criar</td><td><a href="{{ url_for('criar') }}">/pessoas/nova</a></td><td><code>criar()</code></td></tr>
+      <tr><td>Editar</td><td>/pessoas/&lt;id&gt;/editar</td><td><code>editar()</code></td></tr>
+      <tr><td>Excluir</td><td>/pessoas/&lt;id&gt;/excluir</td><td><code>excluir()</code></td></tr>
+    </tbody>
+  </table>
+  <p>Veja como é a rota de criação. Ela atende dois métodos: <code>GET</code> mostra o formulário e <code>POST</code> recebe os dados enviados:</p>
+  <pre><code>@app.route("/pessoas/nova", methods=["GET", "POST"])
+def criar():
+    if request.method == "POST":
+        dados = dados_do_formulario()
+        erro = validar(dados)          # nome/e-mail obrigatórios, e-mail único
+        if erro:
+            flash(erro, "erro")
+            return render_template("form.html", pessoa=dados, titulo="Nova pessoa")
+        db.session.add(Pessoa(**dados))
+        db.session.commit()            # grava no banco
+        flash("Pessoa cadastrada com sucesso!", "ok")
+        return redirect(url_for("listar"))
+    return render_template("form.html", pessoa={}, titulo="Nova pessoa")</code></pre>
+  <div class="dica"><strong>Importante:</strong> sem <code>db.session.commit()</code> nada é gravado. E a exclusão usa <code>POST</code> (e não um link comum) para que ninguém apague dados só por clicar em um endereço.</div>
+
+  <h2 id="templates">5. Templates: do Python ao HTML</h2>
+  <p>Os templates usam <strong>Jinja2</strong>. O arquivo <code>base.html</code> contém o menu e o estilo, e as demais páginas o <em>estendem</em>, preenchendo apenas o conteúdo:</p>
+  {% raw %}<pre><code>{% extends "base.html" %}
+{% block conteudo %}
+  {% for p in pessoas %}
+    &lt;tr&gt;&lt;td&gt;{{ p.nome }}&lt;/td&gt;&lt;td&gt;{{ p.email }}&lt;/td&gt;&lt;/tr&gt;
+  {% endfor %}
+{% endblock %}</code></pre>{% endraw %}
+  <p>Assim o menu é escrito uma única vez e aparece em todas as páginas. As chaves <code>{% raw %}{{ }}{% endraw %}</code> mostram valores e <code>{% raw %}{% %}{% endraw %}</code> controlam a lógica (repetições, condições).</p>
+  <div class="tente"><strong>Tente você:</strong> no arquivo <code>base.html</code>, mude a cor <code>#1f4e79</code> do cabeçalho. Todas as páginas mudam juntas.</div>
+
+  <h2 id="lote">6. Cadastro em lote e importação de CSV</h2>
+  <p>Na página <a href="{{ url_for('lote') }}">Cadastro em lote</a>, a tabela HTML envia várias linhas de uma vez. Os campos têm o mesmo nome (<code>name="nome"</code>), então o Flask os recebe como listas:</p>
+  <pre><code>listas = [request.form.getlist(c) for c in CAMPOS]
+linhas = [dict(zip(CAMPOS, valores)) for valores in zip(*listas)]
+salvos, erros = salvar_lote(linhas)</code></pre>
+  <p>A mesma função <code>salvar_lote()</code> atende o formulário e a importação de CSV. Ela grava as linhas válidas e devolve uma mensagem para cada linha com problema (e-mail repetido, campo faltando). <strong>Reaproveitar uma função</strong> é uma boa prática: a regra fica em um só lugar.</p>
+  <div class="tente"><strong>Tente você:</strong> baixe o modelo CSV, acrescente 10 pessoas e importe. Depois importe o mesmo arquivo de novo e leia as mensagens.</div>
+
+  <h2 id="galeria">7. Galeria com busca</h2>
+  <p>As imagens também ficam no banco (modelo <code>Imagem</code>, com título e tags). A busca na <a href="{{ url_for('galeria') }}">Galeria</a> ignora acentos, para que "armazem" encontre "Armazém":</p>
+  <pre><code>def sem_acento(texto):
+    normal = unicodedata.normalize("NFD", texto.lower())
+    return "".join(c for c in normal if unicodedata.category(c) != "Mn")</code></pre>
+  <p>Se o usuário digitar várias palavras, todas precisam aparecer no título ou nas tags.</p>
+  <div class="tente"><strong>Tente você:</strong> inclua uma nova imagem em <code>static/img</code> e cadastre-a na lista <code>IMAGENS_INICIAIS</code>. Ela aparece na busca?</div>
+
+  <h2 id="login">8. Login e senha</h2>
+  <p>Agora o sistema só abre para quem estiver logado. Três ideias fazem isso funcionar:</p>
+  <p><strong>a) Nunca guardar a senha pura.</strong> O banco guarda apenas um <em>hash</em>, um embaralhamento que não tem volta:</p>
+  <pre><code>senha_hash = generate_password_hash("minha-senha")   # grava isto
+check_password_hash(senha_hash, "minha-senha")       # True ou False</code></pre>
+  <p><strong>b) Lembrar quem entrou.</strong> O Flask guarda o nome do usuário em um <em>cookie de sessão</em> assinado com a <code>SECRET_KEY</code>:</p>
+  <pre><code>session["usuario"] = user.usuario    # ao entrar
+session.clear()                      # ao sair</code></pre>
+  <p><strong>c) Proteger tudo de uma vez.</strong> Em vez de repetir uma verificação em cada rota, usamos um <code>before_request</code>, que roda antes de qualquer página:</p>
+  <pre><code>PAGINAS_PUBLICAS = {"login", "saude", "static"}
+
+@app.before_request
+def exigir_login():
+    if request.endpoint in PAGINAS_PUBLICAS:
+        return None
+    if not session.get("usuario"):
+        return redirect(url_for("login", next=request.full_path))</code></pre>
+  <p>O primeiro usuário é criado na primeira execução, com os valores <code>ADMIN_USUARIO</code> e <code>ADMIN_SENHA</code> do arquivo <code>.env</code>. Depois de entrar, use o seu nome no menu para <a href="{{ url_for('trocar_senha') }}">trocar a senha</a>.</p>
+  <div class="dica"><strong>Atenção:</strong> a página <code>/saude</code> continua pública de propósito, para que ferramentas de monitoramento consigam checar o sistema sem senha. Ela não mostra nenhum dado de pessoas.</div>
+  <div class="tente"><strong>Tente você:</strong> (1) abra <code>/pessoas</code> em uma janela anônima: para onde você foi enviado? (2) Olhe a tabela <code>usuarios</code> no banco: dá para ler a senha? (3) Tire <code>"saude"</code> de <code>PAGINAS_PUBLICAS</code> e teste a página.</div>
+
+  <h2 id="producao">9. Colocando em produção</h2>
+  <p>O comando <code>python app.py</code> serve para <strong>desenvolver</strong>. Para uso real, a empresa roda um servidor de produção:</p>
+  <ul>
+    <li><code>python servidor.py</code> usa o Waitress, um servidor próprio para produção;</li>
+    <li>o arquivo <code>.env</code> guarda senhas e configurações fora do código;</li>
+    <li>a página <a href="/saude">/saude</a> confirma se o sistema e o banco estão no ar;</li>
+    <li><code>docker compose up -d --build</code> sobe o sistema junto com o PostgreSQL.</li>
+  </ul>
+  <p>O passo a passo completo está no arquivo <code>PARTE3.md</code>.</p>
+
+  <h2 id="parte5">10. Parte 5: o que foi melhorado</h2>
+  <p>Esta versão deixa o sistema mais bonito, mais prático e mais parecido com um sistema de empresa. Veja cada melhoria e <strong>como testá-la</strong>:</p>
+
+  <div class="melhorias">
+    <div class="melhoria"><h4>{{ icone('home') }}Novo visual</h4>
+      <p>Identidade azul e laranja, ícones, cartões, avatares com iniciais e página inicial com gráfico de pessoas por cidade.</p></div>
+    <div class="melhoria"><h4>{{ icone('menu') }}Funciona no celular</h4>
+      <p>Menu "hambúrguer" e tabelas que rolam para o lado. Teste diminuindo a largura da janela do navegador.</p></div>
+    <div class="melhoria"><h4>{{ icone('moon') }}Modo escuro</h4>
+      <p>Clique na lua, no topo da página. O navegador lembra a sua escolha.</p></div>
+    <div class="melhoria"><h4>{{ icone('users') }}Lista inteligente</h4>
+      <p>Paginação de 10 em 10 e ordenação ao clicar no título da coluna (Nome, E-mail, Cidade).</p></div>
+    <div class="melhoria"><h4>{{ icone('download') }}Exportar CSV</h4>
+      <p>O botão "Exportar CSV" na lista baixa as pessoas, respeitando a busca e a ordem que estiverem na tela.</p></div>
+    <div class="melhoria"><h4>{{ icone('shield') }}Perfis de acesso</h4>
+      <p>Administrador e Usuário. Só o administrador exclui pessoas, gerencia usuários e faz backup.</p></div>
+    <div class="melhoria"><h4>{{ icone('database') }}Backup</h4>
+      <p>Menu do usuário &rarr; Backup (somente administrador). Baixa um .zip com os dados em CSV.</p></div>
+    <div class="melhoria"><h4>{{ icone('layers') }}Lote com erros destacados</h4>
+      <p>Linhas com problema voltam em vermelho, com o motivo, e as demais já ficam salvas.</p></div>
+  </div>
+
+  <h3>Passo a passo para testar</h3>
+  <ol>
+    <li>Entre como administrador e abra <a href="{{ url_for('usuarios') if usuario_atual.eh_admin else '#' }}">Usuários</a>. Crie um usuário comum chamado <code>maria</code>.</li>
+    <li>Saia, entre como <code>maria</code> e abra a lista de pessoas: o botão de excluir <strong>não aparece</strong>. Tente abrir <code>/usuarios</code>: o acesso é negado.</li>
+    <li>Importe um CSV com 25 pessoas e veja a paginação. Clique em "Nome" para ordenar de A a Z e de novo para Z a A.</li>
+    <li>Busque por uma cidade ou nome e clique em "Exportar CSV". Abra o arquivo no Excel.</li>
+    <li>No cadastro em lote, deixe um e-mail repetido de propósito e veja a linha em vermelho.</li>
+    <li>Como administrador, baixe o backup e abra o .zip.</li>
+  </ol>
+
+  <h3>Como o código faz isso</h3>
+  <p><strong>Perfis:</strong> um decorador protege as rotas exclusivas do administrador, sem repetir código:</p>
+  <pre><code>def so_admin(funcao):
+    @wraps(funcao)
+    def interno(*args, **kwargs):
+        if not g.user.eh_admin:
+            flash("Apenas administradores podem fazer isso.", "erro")
+            return redirect(url_for("home"))
+        return funcao(*args, **kwargs)
+    return interno
+
+@app.route("/pessoas/&lt;int:pessoa_id&gt;/excluir", methods=["POST"])
+@so_admin
+def excluir(pessoa_id): ...</code></pre>
+  <p><strong>Paginação:</strong> o SQLAlchemy faz o trabalho pesado. Só os 10 registros da página saem do banco:</p>
+  <pre><code>paginacao = consulta.paginate(page=pagina, per_page=10, error_out=False)</code></pre>
+  <p><strong>Exportação segura:</strong> o Excel executa células que começam com <code>=</code> (fórmulas). Por isso a função <code>celula_segura()</code> neutraliza esses valores antes de exportar. Essa falha se chama <em>CSV injection</em>.</p>
+  <p><strong>Atualização do banco:</strong> quem já tinha um banco da Parte 4 não perde dados. A função <code>migrar_perfil()</code> acrescenta a coluna <code>perfil</code> com <code>ALTER TABLE</code> e os usuários antigos viram administradores.</p>
+  <div class="tente"><strong>Tente você:</strong> (1) mude <code>POR_PAGINA</code> para 5 no <code>app.py</code>; (2) troque a cor laranja em <code>static/estilo.css</code> (variável <code>--laranja</code>) e veja o sistema inteiro mudar; (3) tente remover o único administrador pela tela de usuários: o que acontece?</div>
+
+  <h2 id="proximos">11. Próximos passos</h2>
+  <p>Ideias para continuar evoluindo o projeto:</p>
+  <ul>
+    <li><strong>Proteção CSRF</strong> nos formulários e <strong>limite de tentativas</strong> de login;</li>
+    <li><strong>Testes automatizados</strong> das rotas com <code>pytest</code>;</li>
+    <li><strong>Upload de imagens</strong> pelo próprio usuário na galeria;</li>
+    <li><strong>Histórico de ações</strong> (quem cadastrou, editou ou excluiu cada pessoa);</li>
+    <li><strong>Validação de telefone e e-mail</strong> mais rigorosa no servidor;</li>
+    <li><strong>Backup automático</strong> agendado (por exemplo, todo dia às 2h).</li>
+  </ul>
+  <p><a href="#visao">↑ Voltar ao início do tutorial</a></p>
+</div>
+{% endblock %}

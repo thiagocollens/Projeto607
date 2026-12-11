@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+<div class="pagina-topo"><div><h1>{{ titulo }}</h1><p>Campos com <span class="obrig">*</span> são obrigatórios.</p></div></div>
+<div class="card">
+  <form method="post">
+    <div class="form-grade">
+      <div><label for="nome">Nome <span class="obrig">*</span></label>
+        <input type="text" id="nome" name="nome" value="{{ pessoa.nome or '' }}" required autofocus></div>
+      <div><label for="email">E-mail <span class="obrig">*</span></label>
+        <input type="email" id="email" name="email" value="{{ pessoa.email or '' }}" required></div>
+      <div><label for="telefone">Telefone</label>
+        <input type="text" id="telefone" name="telefone" data-mask="telefone" placeholder="(98) 99999-9999" value="{{ pessoa.telefone or '' }}"></div>
+      <div><label for="cidade">Cidade</label>
+        <input type="text" id="cidade" name="cidade" value="{{ pessoa.cidade or '' }}"></div>
+    </div>
+    <div class="form-acoes">
+      <button class="btn" type="submit">{{ icone('check') }}Salvar</button>
+      <a class="btn claro" href="{{ url_for('listar') }}">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

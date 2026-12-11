@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block principal %}
+<div class="login-wrap">
+  <section class="login-lado">
+    <h1>Cadastro de Pessoas</h1>
+    <p>Sistema da Transul Transporte para organizar cadastros com rapidez e segurança.</p>
+    <ul>
+      <li>{{ icone('check') }}Cadastro individual ou em lote</li>
+      <li>{{ icone('check') }}Importação e exportação em CSV</li>
+      <li>{{ icone('check') }}Acesso protegido por usuário e senha</li>
+    </ul>
+    <img class="ilustra" src="{{ url_for('static', filename='img/caminhao.svg') }}" alt="">
+  </section>
+  <section class="login-form">
+    <div class="login-box">
+      {% include "_alertas.html" %}
+      <h2>Entrar no sistema</h2>
+      <p class="sub">Informe seus dados de acesso.</p>
+      <form method="post">
+        <label for="usuario">Usuário</label>
+        <input type="text" id="usuario" name="usuario" autofocus required autocomplete="username">
+        <label for="senha">Senha</label>
+        <input type="password" id="senha" name="senha" required autocomplete="current-password">
+        <p style="margin-top:24px"><button class="btn grande bloco" type="submit">Entrar {{ icone('arrow') }}</button></p>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

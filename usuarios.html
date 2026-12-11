@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titulo %}Usuários{% endblock %}
+{% block conteudo %}
+<div class="pagina-topo"><div><h1>Usuários</h1><p>Quem pode acessar o sistema e o que cada um pode fazer.</p></div></div>
+
+<div class="grade-2" style="grid-template-columns: 1.5fr 1fr; margin-top:0; align-items:start">
+  <section class="card">
+    <h2>{{ icone('shield') }}Usuários cadastrados</h2>
+    <div class="tabela-rolavel">
+      <table>
+        <thead><tr><th>Usuário</th><th>Perfil</th><th></th></tr></thead>
+        <tbody>
+          {% for u in lista %}
+          <tr>
+            <td><div class="pessoa"><span class="avatar" style="--h: {{ u.usuario|cor_avatar }}">{{ u.usuario|iniciais }}</span>
+              {{ u.usuario }}{% if u.id == usuario_atual.id %} <span class="muted">(você)</span>{% endif %}</div></td>
+            <td>
+              <form method="post" action="{{ url_for('usuario_perfil', user_id=u.id) }}" style="display:flex; gap:6px; align-items:center">
+                <select name="perfil" aria-label="Perfil de {{ u.usuario }}" style="width:auto; padding:6px 10px">
+                  <option value="admin" {{ 'selected' if u.perfil == 'admin' }}>Administrador</option>
+                  <option value="usuario" {{ 'selected' if u.perfil == 'usuario' }}>Usuário</option>
+                </select>
+                <button class="btn claro pequeno" type="submit">Salvar</button>
+              </form>
+            </td>
+            <td class="acoes-cel">
+              {% if u.id != usuario_atual.id %}
+              <form method="post" action="{{ url_for('usuario_excluir', user_id=u.id) }}" data-confirmar="Remover o usuário {{ u.usuario }}? Ele perderá o acesso ao sistema.">
+                <button class="btn perigo pequeno" type="submit" title="Remover">{{ icone('trash') }}</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="dica"><strong>Perfis:</strong> o <em>Administrador</em> gerencia usuários, faz backup e exclui pessoas. O <em>Usuário</em> cadastra, edita, busca e exporta, mas não exclui.</div>
+  </section>
+
+  <section class="card">
+    <h2>{{ icone('plus') }}Novo usuário</h2>
+    <form method="post" action="{{ url_for('usuario_novo') }}">
+      <label for="u-nome">Usuário</label>
+      <input type="text" id="u-nome" name="usuario" required minlength="3" maxlength="40" autocomplete="off">
+      <label for="u-senha">Senha <small class="muted">(mín. 6)</small></label>
+      <input type="password" id="u-senha" name="senha" required minlength="6" autocomplete="new-password">
+      <label for="u-perfil">Perfil</label>
+      <select id="u-perfil" name="perfil">
+        <option value="usuario">Usuário</option>
+        <option value="admin">Administrador</option>
+      </select>
+      <div class="form-acoes"><button class="btn" type="submit">{{ icone('check') }}Criar usuário</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

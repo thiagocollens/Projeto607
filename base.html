@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Cadastro de Pessoas{% endblock %} · Transul Transporte</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <script>try { if (localStorage.getItem("tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) {}</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-in">
+      <a class="marca" href="{{ url_for('home') }}">
+        <img src="{{ url_for('static', filename='logo.svg') }}" alt="">
+        <span><strong>Transul</strong> Transporte</span>
+      </a>
+
+      {% if usuario_atual %}
+      <nav id="menu" class="menu" aria-label="Menu principal">
+        <a href="{{ url_for('home') }}" class="{{ 'ativo' if request.endpoint == 'home' }}">{{ icone('home') }}Início</a>
+        <a href="{{ url_for('listar') }}" class="{{ 'ativo' if request.endpoint in ('listar','criar','editar') }}">{{ icone('users') }}Pessoas</a>
+        <a href="{{ url_for('lote') }}" class="{{ 'ativo' if request.endpoint == 'lote' }}">{{ icone('layers') }}Em lote</a>
+        <a href="{{ url_for('galeria') }}" class="{{ 'ativo' if request.endpoint == 'galeria' }}">{{ icone('image') }}Galeria</a>
+        <a href="{{ url_for('sobre') }}" class="{{ 'ativo' if request.endpoint == 'sobre' }}">{{ icone('info') }}Sobre</a>
+      </nav>
+      {% endif %}
+
+      <div class="topo-acoes">
+        <button type="button" class="btn-icone" id="tema-btn" title="Alternar tema claro/escuro" aria-label="Alternar tema">{{ icone('moon') }}</button>
+        {% if usuario_atual %}
+        <details class="usuario-menu">
+          <summary>
+            <span class="avatar" style="--h: {{ usuario_atual.usuario|cor_avatar }}">{{ usuario_atual.usuario|iniciais }}</span>
+            <span class="nome">{{ usuario_atual.usuario }}</span>
+          </summary>
+          <div class="dropdown">
+            <div class="quem"><strong>{{ usuario_atual.usuario }}</strong>
+              <small>{{ 'Administrador' if usuario_atual.eh_admin else 'Usuário' }}</small></div>
+            <a href="{{ url_for('trocar_senha') }}">{{ icone('key') }}Trocar senha</a>
+            {% if usuario_atual.eh_admin %}
+            <a href="{{ url_for('usuarios') }}">{{ icone('shield') }}Usuários</a>
+            <a href="{{ url_for('backup') }}">{{ icone('database') }}Backup</a>
+            {% endif %}
+            <form method="post" action="{{ url_for('logout') }}"><button type="submit">{{ icone('logout') }}Sair</button></form>
+          </div>
+        </details>
+        {% endif %}
+      </div>
+      {% if usuario_atual %}
+      <button type="button" class="btn-icone menu-btn" id="menu-btn" aria-label="Abrir menu" aria-expanded="false">{{ icone('menu') }}</button>
+      {% endif %}
+    </div>
+  </header>
+
+  {% with mensagens = get_flashed_messages(with_categories=true) %}
+    {% if mensagens %}
+    <div class="toasts" aria-live="polite">
+      {% for categoria, texto in mensagens if categoria == 'ok' %}
+        <div class="toast" role="status">{{ icone('check') }}<span>{{ texto }}</span><button type="button" class="toast-x" aria-label="Fechar">×</button></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block principal %}
+  <main class="pagina">
+    {% include "_alertas.html" %}
+    {% block conteudo %}{% endblock %}
+  </main>
+  {% endblock %}
+
+  <footer class="rodape">Cadastro de Pessoas · Transul Transporte · Parte 5</footer>
+
+  {% if usuario_atual %}
+  <dialog id="dlg-confirmar">
+    <div class="dlg-corpo">
+      <h3>{{ icone('trash') }}Confirmar ação</h3>
+      <p id="dlg-texto"></p>
+      <div class="dlg-acoes">
+        <button type="button" class="btn claro" id="dlg-nao">Cancelar</button>
+        <button type="button" class="btn perigo" id="dlg-sim">Sim, continuar</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="dlg-zoom">
+    <img src="" alt="">
+    <div class="dlg-corpo"><strong id="zoom-titulo"></strong><button type="button" class="btn claro pequeno" id="zoom-fechar">Fechar</button></div>
+  </dialog>
+  {% endif %}
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

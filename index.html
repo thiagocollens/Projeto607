@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block titulo %}Pessoas{% endblock %}
+
+{% macro cabecalho(campo, rotulo) %}
+  {% set ativo = (ordem == campo) %}
+  {% set prox = 'desc' if (ativo and direcao == 'asc') else 'asc' %}
+  <th><a href="{{ url_for('listar', q=busca, ordem=campo, dir=prox) }}" class="{{ 'ativo' if ativo }}">
+    {{ rotulo }}{% if ativo %}{{ icone('up' if direcao == 'asc' else 'down') }}{% endif %}</a></th>
+{% endmacro %}
+
+{% block conteudo %}
+<div class="pagina-topo">
+  <div><h1>Pessoas</h1><p>{{ paginacao.total }} cadastro(s){% if busca %} para "{{ busca }}"{% endif %}</p></div>
+  <div class="acoes">
+    <a class="btn claro" href="{{ url_for('exportar', q=busca, ordem=ordem, dir=direcao) }}">{{ icone('download') }}Exportar CSV</a>
+    <a class="btn sec" href="{{ url_for('lote') }}">{{ icone('layers') }}Em lote</a>
+    <a class="btn" href="{{ url_for('criar') }}">{{ icone('plus') }}Nova pessoa</a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" class="barra-ferramentas">
+    <div class="campo-busca">
+      {{ icone('search') }}
+      <input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome ou e-mail" aria-label="Buscar">
+    </div>
+    <input type="hidden" name="ordem" value="{{ ordem }}"><input type="hidden" name="dir" value="{{ direcao }}">
+    <button class="btn sec" type="submit">Buscar</button>
+    {% if busca %}<a class="btn claro" href="{{ url_for('listar') }}">Limpar</a>{% endif %}
+  </form>
+
+  {% if paginacao.items %}
+  <div class="tabela-rolavel">
+    <table>
+      <thead>
+        <tr>{{ cabecalho('nome', 'Nome') }}{{ cabecalho('email', 'E-mail') }}<th>Telefone</th>{{ cabecalho('cidade', 'Cidade') }}<th></th></tr>
+      </thead>
+      <tbody>
+        {% for p in paginacao.items %}
+        <tr>
+          <td><div class="pessoa"><span class="avatar" style="--h: {{ p.nome|cor_avatar }}">{{ p.nome|iniciais }}</span>{{ p.nome }}</div></td>
+          <td>{{ p.email }}</td>
+          <td>{{ p.telefone or "—" }}</td>
+          <td>{{ p.cidade or "—" }}</td>
+          <td class="acoes-cel">
+            <a class="btn claro pequeno" href="{{ url_for('editar', pessoa_id=p.id) }}">{{ icone('edit') }}Editar</a>
+            {% if usuario_atual.eh_admin %}
+            <form method="post" action="{{ url_for('excluir', pessoa_id=p.id) }}" data-confirmar="Excluir {{ p.nome }}? Esta ação não pode ser desfeita.">
+              <button class="btn perigo pequeno" type="submit" title="Excluir">{{ icone('trash') }}</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if paginacao.pages > 1 %}
+  <nav class="paginacao" aria-label="Paginação">
+    <span>Página {{ paginacao.page }} de {{ paginacao.pages }}</span>
+    <div class="paginas">
+      {% if paginacao.has_prev %}<a href="{{ url_for('listar', q=busca, ordem=ordem, dir=direcao, pagina=paginacao.prev_num) }}">‹</a>{% else %}<span class="desab">‹</span>{% endif %}
+      {% for n in paginacao.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=1) %}
+        {% if n is none %}<span class="desab">…</span>
+        {% elif n == paginacao.page %}<span class="atual">{{ n }}</span>
+        {% else %}<a href="{{ url_for('listar', q=busca, ordem=ordem, dir=direcao, pagina=n) }}">{{ n }}</a>{% endif %}
+      {% endfor %}
+      {% if paginacao.has_next %}<a href="{{ url_for('listar', q=busca, ordem=ordem, dir=direcao, pagina=paginacao.next_num) }}">›</a>{% else %}<span class="desab">›</span>{% endif %}
+    </div>
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="vazio">{{ icone('users') }}Nenhuma pessoa encontrada.</div>
+  {% endif %}
+</div>
+{% endblock %}

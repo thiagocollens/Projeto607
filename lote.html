@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titulo %}Cadastro em lote{% endblock %}
+{% block conteudo %}
+<div class="pagina-topo"><div><h1>Cadastro em lote</h1><p>Cadastre várias pessoas de uma vez, digitando ou importando uma planilha.</p></div></div>
+
+<div class="card">
+  <h2>{{ icone('layers') }}Digitar várias pessoas</h2>
+  {% if linhas %}<p class="muted">Corrija as linhas abaixo e salve novamente. As demais já foram cadastradas.</p>
+  {% else %}<p class="muted">Linhas totalmente vazias são ignoradas. Nome e e-mail são obrigatórios.</p>{% endif %}
+
+  <form method="post" action="{{ url_for('lote') }}">
+    <div class="tabela-rolavel">
+      <table>
+        <thead><tr><th>Nome *</th><th>E-mail *</th><th>Telefone</th><th>Cidade</th><th></th></tr></thead>
+        <tbody id="corpo-lote">
+          {% for l in (linhas or [{}, {}, {}]) %}
+          <tr class="linha-lote {{ 'linha-erro' if l.erro }}">
+            <td><input type="text" name="nome" value="{{ l.nome or '' }}" aria-label="Nome"></td>
+            <td><input type="email" name="email" value="{{ l.email or '' }}" aria-label="E-mail"></td>
+            <td><input type="text" name="telefone" data-mask="telefone" value="{{ l.telefone or '' }}" aria-label="Telefone"></td>
+            <td><input type="text" name="cidade" value="{{ l.cidade or '' }}" aria-label="Cidade"></td>
+            <td><button type="button" class="btn claro pequeno rem-linha" title="Remover linha">✕</button></td>
+          </tr>
+          {% if l.erro %}<tr class="msg-linha"><td colspan="5">{{ icone('info') }} {{ l.erro|capitalize }}</td></tr>{% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="form-acoes">
+      <button type="button" class="btn claro" id="add-linha">{{ icone('plus') }}Adicionar linha</button>
+      <button type="submit" class="btn">{{ icone('check') }}Salvar todos</button>
+    </div>
+  </form>
+</div>
+
+<div class="card" style="margin-top:20px">
+  <h2>{{ icone('upload') }}Importar arquivo CSV</h2>
+  <ol class="passos">
+    <li><span>Baixe o <a href="{{ url_for('modelo_csv') }}">modelo CSV</a> e preencha com as colunas <code>nome</code>, <code>email</code>, <code>telefone</code> e <code>cidade</code>.</span></li>
+    <li><span>Salve como CSV (UTF-8), com vírgula ou ponto e vírgula como separador.</span></li>
+    <li><span>Escolha o arquivo abaixo e clique em Importar.</span></li>
+  </ol>
+  <form method="post" action="{{ url_for('importar') }}" enctype="multipart/form-data" style="margin-top:16px">
+    <input type="file" name="arquivo" accept=".csv,text/csv" required>
+    <div class="form-acoes">
+      <button type="submit" class="btn sec">{{ icone('upload') }}Importar</button>
+      <a class="btn claro" href="{{ url_for('modelo_csv') }}">{{ icone('download') }}Baixar modelo</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

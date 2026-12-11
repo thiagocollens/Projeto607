@@ -1,0 +1,27 @@
+# Sobe o sistema + banco PostgreSQL com UM comando:  docker compose up -d --build
+services:
+  banco:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - dados_postgres:/var/lib/postgresql/data   # os dados sobrevivem a reinícios
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  sistema:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@banco:5432/${POSTGRES_DB}
+    ports:
+      - "${PORTA:-8000}:8000"
+    depends_on:
+      banco:
+        condition: service_healthy
+
+volumes:
+  dados_postgres:

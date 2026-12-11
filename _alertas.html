@@ -1,0 +1,10 @@
+{% with mensagens = get_flashed_messages(with_categories=true) %}
+  {% set erros = mensagens | selectattr(0, 'equalto', 'erro') | list %}
+  {% if erros %}
+  <div class="alertas" role="alert">
+    {% for categoria, texto in erros %}
+      <div class="alerta"><span>{{ texto }}</span><button type="button" class="alerta-x" aria-label="Fechar">×</button></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}

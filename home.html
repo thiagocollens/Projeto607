@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="hero">
+  <div>
+    <span class="selo">Bem-vindo, {{ usuario_atual.usuario }}</span>
+    <h1>Cadastro de Pessoas</h1>
+    <p>Cadastre, consulte e organize pessoas com facilidade. Faça cadastros em lote, importe e exporte planilhas e mantenha tudo seguro.</p>
+    <div class="acoes">
+      <a class="btn grande" href="{{ url_for('criar') }}">{{ icone('plus') }}Nova pessoa</a>
+      <a class="btn grande claro" href="{{ url_for('lote') }}">{{ icone('layers') }}Cadastro em lote</a>
+    </div>
+  </div>
+  <img src="{{ url_for('static', filename='img/rota.svg') }}" alt="">
+</section>
+
+<section class="card" style="margin-top:22px">
+  <div class="indicadores">
+    <div class="indicador"><div class="bolha">{{ icone('users') }}</div><div><strong>{{ total_pessoas }}</strong><span>pessoas cadastradas</span></div></div>
+    <div class="indicador"><div class="bolha">{{ icone('map') }}</div><div><strong>{{ total_cidades }}</strong><span>cidades atendidas</span></div></div>
+    <div class="indicador"><div class="bolha">{{ icone('image') }}</div><div><strong>{{ total_imagens }}</strong><span>imagens na galeria</span></div></div>
+  </div>
+</section>
+
+<div class="grade-2">
+  <section class="card">
+    <h2>{{ icone('map') }}Pessoas por cidade</h2>
+    {% if por_cidade %}
+      {% for cidade, n in por_cidade %}
+      <div class="barra-linha">
+        <div class="rotulo"><span>{{ cidade }}</span><strong>{{ n }}</strong></div>
+        <div class="barra"><i style="width: {{ (n / maior * 100)|round|int }}%"></i></div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="vazio">{{ icone('map') }}Cadastre pessoas com cidade para ver o gráfico.</div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>{{ icone('users') }}Últimos cadastros</h2>
+    {% if recentes %}
+    <ul class="lista-simples">
+      {% for p in recentes %}
+      <li>
+        <span class="avatar" style="--h: {{ p.nome|cor_avatar }}">{{ p.nome|iniciais }}</span>
+        <div><strong>{{ p.nome }}</strong><small>{{ p.email }}</small></div>
+      </li>
+      {% endfor %}
+    </ul>
+    <p style="margin:12px 0 0"><a href="{{ url_for('listar') }}">Ver todas as pessoas →</a></p>
+    {% else %}
+    <div class="vazio">{{ icone('users') }}Nenhuma pessoa ainda. <a href="{{ url_for('criar') }}">Cadastre a primeira</a>.</div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card" style="margin-top:20px">
+  <h2>{{ icone('image') }}Da galeria</h2>
+  <div class="destaques">
+    {% for img in destaques %}
+    <button type="button" class="thumb" data-zoom="{{ url_for('static', filename='img/' ~ img.arquivo) }}" data-titulo="{{ img.titulo }}">
+      <div class="moldura"><img src="{{ url_for('static', filename='img/' ~ img.arquivo) }}" alt="{{ img.titulo }}"></div>
+      <div class="legenda"><strong>{{ img.titulo }}</strong></div>
+    </button>
+    {% endfor %}
+  </div>
+  <p style="margin:14px 0 0"><a href="{{ url_for('galeria') }}">Abrir galeria e buscar imagens →</a></p>
+</section>
+{% endblock %}

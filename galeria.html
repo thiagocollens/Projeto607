@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Galeria{% endblock %}
+{% block conteudo %}
+<div class="pagina-topo"><div><h1>Galeria de imagens</h1><p>Busque por título ou palavra-chave. Clique em uma imagem para ampliar.</p></div></div>
+
+<div class="card">
+  <form method="get" class="barra-ferramentas" style="margin:0">
+    <div class="campo-busca">
+      {{ icone('search') }}
+      <input type="search" name="q" value="{{ busca }}" placeholder="Ex.: caminhão, mapa, rota, estoque..." autofocus aria-label="Buscar imagens">
+    </div>
+    <button class="btn" type="submit">Buscar</button>
+    {% if busca %}<a class="btn claro" href="{{ url_for('galeria') }}">Limpar</a>{% endif %}
+  </form>
+  <p class="muted" style="margin:12px 0 0">{{ imagens|length }} imagem(ns) encontrada(s){% if busca %} para "{{ busca }}"{% endif %}.</p>
+</div>
+
+{% if imagens %}
+<div class="galeria">
+  {% for img in imagens %}
+  <button type="button" class="thumb" data-zoom="{{ url_for('static', filename='img/' ~ img.arquivo) }}" data-titulo="{{ img.titulo }}">
+    <div class="moldura"><img src="{{ url_for('static', filename='img/' ~ img.arquivo) }}" alt="{{ img.titulo }}"></div>
+    <div class="legenda"><strong>{{ img.titulo }}</strong>
+      <div class="chips">{% for t in img.tags|tags_unicas %}<span class="chip">{{ t }}</span>{% endfor %}</div></div>
+  </button>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card" style="margin-top:18px"><div class="vazio">{{ icone('image') }}Nenhuma imagem encontrada. Tente outra palavra.</div></div>
+{% endif %}
+{% endblock %}
